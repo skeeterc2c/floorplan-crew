@@ -13,18 +13,119 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <style>
-  html, body { margin: 0; height: 100%; background: #141416; overflow: hidden; }
-  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #141416; }
-  .load { position: fixed; inset: 0; display: grid; place-items: center; color: #A1A1A8; font: 600 15px system-ui, -apple-system, sans-serif; }
-  .load img { width: 72px; height: 72px; border-radius: 16px; display: block; margin: 0 auto 12px; }
+html, body { margin: 0; height: 100%; background: #141416; }
+body { color: #F2F2F2; font: 16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #141416; }
+.load { position: fixed; inset: 0; display: grid; place-items: center; color: #A1A1A8; font-weight: 600; font-size: 15px; }
+.load img { width: 72px; height: 72px; border-radius: 16px; display: block; margin: 0 auto 12px; }
+#off { display: none; min-height: 100%; }
+body.offline { overflow: auto; }
+body.offline #off { display: block; }
+body.offline iframe, body.offline .load { display: none; }
+.hd { position: sticky; top: 0; background: #0B0B0C; padding: calc(env(safe-area-inset-top, 0px) + 10px) 16px 10px; display: flex; align-items: center; gap: 10px; z-index: 2; }
+.hd img { width: 34px; height: 34px; border-radius: 8px; }
+.hd b { font-size: 21px; font-weight: 800; letter-spacing: -.01em; }
+.hd b i { font-style: normal; color: #C12A21; }
+.wrap { max-width: 560px; margin: 0 auto; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.note { background: #2A2A2E; border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.note strong { font-size: 17px; }
+.note span { color: #C9C9CE; font-size: 14px; }
+.btn { min-height: 46px; border-radius: 12px; border: 0; background: #C12A21; color: #fff; font: 700 16px system-ui, sans-serif; cursor: pointer; }
+.card { background: #1E1E21; border: 1px solid #2E2E33; border-radius: 14px; overflow: hidden; }
+.card.work { border: 2px solid #5fd394; }
+.ch { padding: 12px 14px 6px; }
+.ch strong { font-size: 17px; display: block; }
+.ch small { color: #A1A1A8; font-size: 14px; }
+.ph { padding: 0 14px 10px; }
+.r { display: grid; grid-template-columns: 84px minmax(0, 1fr); gap: 8px; padding: 5px 0; border-top: 1px dashed #2E2E33; font-size: 14.5px; }
+.r:first-child { border-top: 0; }
+.r b { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #A1A1A8; padding-top: 2px; }
+.r span { font-weight: 600; }
+.r em { display: block; font-style: normal; font-weight: 500; font-size: 12.5px; color: #A1A1A8; }
+.me { background: #163527; padding: 8px 14px; font-size: 14px; }
+.me b { display: block; font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: #5fd394; }
+.me.ask { background: #3A2A10; }
+.me.ask b { color: #E8B04B; }
+.hu { background: #3A2A10; color: #F2E3C2; padding: 8px 14px; font-size: 14px; }
+.hu b { color: #E8B04B; }
+.sub { color: #A1A1A8; font-size: 14px; text-align: center; margin: 0; }
+h2 { margin: 6px 0 -4px; font-size: 12px; letter-spacing: .16em; text-transform: uppercase; color: #A1A1A8; }
 </style>
 </head>
 <body>
 <div class="load"><div><img src="icon-180.png" alt="">Loading FloorPlan…</div></div>
-<iframe
-  src="https://script.google.com/macros/s/AKfycbx3nvo15u_YuuS-R5WSZwUqKIBeqZa8k2gPJsU7S-cOVArgtqLYYn5OUrWjgcC3kK0/exec"
-  title="FloorPlan crew app"
-  allow="camera; clipboard-write; geolocation"
-  onload="document.querySelector('.load').remove()"></iframe>
+<div id="off"></div>
+<script>
+var APP = "https://script.google.com/macros/s/AKfycbx3nvo15u_YuuS-R5WSZwUqKIBeqZa8k2gPJsU7S-cOVArgtqLYYn5OUrWjgcC3kK0/exec";
+var KEY = "fp_snap", ready = false, frame = null;
+function get() { try { return JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) { return null; } }
+function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return {"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]; }); }
+function pd(d) { var a = String(d).split("-"); return new Date(+a[0], (+a[1] || 1) - 1, +a[2] || 1); }
+var MO = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"], DY = ["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function day(d) { var x = pd(d); return DY[x.getDay()] + " " + MO[x.getMonth()] + " " + x.getDate(); }
+function md(d) { var x = pd(d); return DY[x.getDay()] + " " + (x.getMonth() + 1) + "/" + x.getDate(); }
+function ts(x) { return String(x || "").trim().replace(/:00/, "").replace(/\s*AM$/i, "a").replace(/\s*PM$/i, "p"); }
+function sh(h) { h = String(h || ""); if (!/\d/.test(h) || !/(AM|PM)/i.test(h)) return null; var m = h.split(/\s*[–—-]\s*/); return [m[0] || "", m[1] || ""]; }
+function kind(p) { return /move-?out|dismantle|tear/i.test(p) ? "out" : /move-?in|install|set-?up/i.test(p) ? "in" : /exhibit|show/i.test(p) ? "show" : ""; }
+function range(rows) {
+  var a = rows[0], z = rows[rows.length - 1], ha = sh(a.hours), hz = sh(z.hours), end = hz && hz[1] ? ts(hz[1]) : "";
+  var from = day(a.date) + (ha ? " " + ts(ha[0]) : "");
+  var t = a.date === z.date ? from + (end ? " – " + end : "") : from + " – " + day(z.date) + (end ? " " + end : "");
+  var n = {}; rows.forEach(function (r) { n[r.date] = 1; }); n = Object.keys(n).length;
+  return t + "<em>" + esc([n > 1 ? n + " days" : "", !ha && a.hours ? a.hours : ""].filter(Boolean).join(" · ")) + "</em>";
+}
+function when(ms) { var d = new Date(ms); return DY[d.getDay()] + " " + MO[d.getMonth()] + " " + d.getDate() + " at " + d.toLocaleTimeString([], {hour: "numeric", minute: "2-digit"}); }
+function showOffline() {
+  document.body.classList.add("offline");
+  var s = get(), h = '<div class="hd"><img src="icon-180.png" alt=""><b>Floor<i>Plan</i></b></div><div class="wrap">';
+  h += '<div class="note"><strong>' + (navigator.onLine === false ? "No signal" : "Can't reach FloorPlan") + '</strong><span>' +
+    (s ? "This is your schedule as of " + esc(when(s.savedAt)) + ". It may have changed since then." : "Open FloorPlan once with signal and your schedule will be saved here for next time.") +
+    '</span><button class="btn" onclick="location.reload()">Try again</button></div>';
+  if (s && s.shows && s.shows.length) {
+    var mine = s.shows.filter(function (x) { return x.booth || (x.days || []).some(function (d) { return d.resp !== "no"; }); });
+    var rest = s.shows.filter(function (x) { return mine.indexOf(x) < 0; });
+    var card = function (x) {
+      var rows = (x.sched || []).slice().sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+      var ph = [["in", "Install"], ["show", "Show hours"], ["out", "Dismantle"]].map(function (k) {
+        var rs = rows.filter(function (r) { return kind(r.phase) === k[0]; }); return rs.length ? '<div class="r"><b>' + k[1] + '</b><span>' + range(rs) + '</span></div>' : "";
+      }).join("");
+      var yes = (x.days || []).filter(function (d) { return d.resp === "yes"; }), ask = (x.days || []).filter(function (d) { return d.resp === "pending" && d.date >= s.today; });
+      var list = function (ds) { return ds.map(function (d) { return d.phase + " " + md(d.date) + " " + esc(d.start) + "–" + esc(d.end); }).join("<br>"); };
+      return '<div class="card' + (yes.length ? " work" : "") + '"><div class="ch"><strong>' + esc(x.name) + '</strong><small>' + esc(x.venue) + (x.booth ? " · Booth " + esc(x.booth.no) + (x.booth.co ? ", " + esc(x.booth.co) : "") : "") + '</small></div>' +
+        '<div class="ph">' + (ph || '<div class="r"><b>Dates</b><span>' + day(x.start) + " – " + day(x.end) + '</span></div>') + '</div>' +
+        (yes.length ? '<div class="me"><b>You\'re working</b>' + list(yes) + '</div>' : "") +
+        (ask.length ? '<div class="me ask"><b>Offered, not answered yet</b>' + list(ask) + '</div>' : "") +
+        (x.update ? '<div class="hu"><b>Office update:</b> ' + esc(x.update) + '</div>' : "") +
+        (x.headsUp ? '<div class="hu"><b>Heads up:</b> ' + esc(x.headsUp) + '</div>' : "") + '</div>';
+    };
+    if (mine.length) h += "<h2>Your shows</h2>" + mine.map(card).join("");
+    if (rest.length) h += "<h2>Other shows</h2>" + rest.map(card).join("");
+    h += '<p class="sub">To answer work days or send messages, open FloorPlan when you have signal.</p>';
+  }
+  document.getElementById("off").innerHTML = h + "</div>";
+}
+function start() {
+  if (navigator.onLine === false) { showOffline(); return; }
+  frame = document.createElement("iframe");
+  frame.src = APP + location.search; frame.title = "FloorPlan crew app"; frame.allow = "camera; clipboard-write; geolocation";
+  frame.onload = function () { var l = document.querySelector(".load"); if (l) l.remove(); };
+  document.body.appendChild(frame);
+  setTimeout(function () {
+    if (ready) return;
+    fetch("manifest.webmanifest?ping=" + Date.now(), {cache: "no-store"}).catch(function () { showOffline(); });
+  }, 15000);
+}
+window.addEventListener("message", function (e) {
+  if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|script\.google\.com)$/.test(e.origin) || !e.data) return;
+  if (e.data.fpReady || e.data.fpSnap) ready = true;
+  try {
+    if (e.data.fpSnap) localStorage.setItem(KEY, JSON.stringify(e.data.fpSnap));
+    if (e.data.fpClear) localStorage.removeItem(KEY);
+  } catch (err) {}
+});
+window.addEventListener("online", function () { if (document.body.classList.contains("offline")) location.reload(); });
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(function () {});
+start();
+</script>
 </body>
 </html>
