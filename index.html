@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FloorPlan Crew</title>
+<meta name="theme-color" content="#0B0B0C">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="FloorPlan">
+<link rel="icon" type="image/png" sizes="32x32" href="icon-32.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+  html, body { margin: 0; height: 100%; background: #141416; overflow: hidden; }
+  iframe { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; display: block; background: #141416; }
+  .load { position: fixed; inset: 0; display: grid; place-items: center; color: #A1A1A8; font: 600 15px system-ui, -apple-system, sans-serif; }
+  .load img { width: 72px; height: 72px; border-radius: 16px; display: block; margin: 0 auto 12px; }
+</style>
+</head>
+<body>
+<div class="load"><div><img src="icon-180.png" alt="">Loading FloorPlan…</div></div>
+<iframe
+  src="https://script.google.com/macros/s/AKfycbx3nvo15u_YuuS-R5WSZwUqKIBeqZa8k2gPJsU7S-cOVArgtqLYYn5OUrWjgcC3kK0/exec"
+  title="FloorPlan crew app"
+  allow="camera; clipboard-write; geolocation"
+  onload="document.querySelector('.load').remove()"></iframe>
+</body>
+</html>
